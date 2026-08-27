@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>miawstudio — archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FFFFFF;
+  --ink:#0C0C0D;
+  --muted:#AFAFAB;
+  --hair:#EAEAE7;
+  --ease:cubic-bezier(.5,.05,.1,1);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --head-h:52px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:"Space Grotesk",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+  font-size:13px;
+}
+::selection{background:var(--ink);color:var(--paper)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+.mono{font-family:"Space Mono",monospace}
+img{display:block}
+
+/* header — everything small */
+.head{
+  position:fixed;inset:0 0 auto 0;height:var(--head-h);z-index:80;
+  display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+  border-bottom:1px solid var(--hair);background:var(--paper);
+}
+.brand{font-size:12px;font-weight:600;letter-spacing:.02em}
+.brand b{font-weight:600}
+.brand .r{color:var(--muted);font-weight:400}
+.modes{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:20px}
+.modes button{
+  font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);transition:color .3s var(--ease);position:relative;padding:4px 0}
+.modes button.on{color:var(--ink)}
+.modes button.on::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:var(--ink)}
+.rgt{display:flex;gap:18px;font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+.rgt button{color:var(--muted);transition:color .3s var(--ease)}
+.rgt button:hover,.rgt button.on{color:var(--ink)}
+
+/* pages / modes */
+.page{position:fixed;inset:var(--head-h) 0 0 0;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.page.show{opacity:1;pointer-events:auto}
+.mode{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+.mode.show{opacity:1;pointer-events:auto}
+
+/* ============================================================
+   MODE: INDEX — sparse small-type list, cursor trailing-stack peek
+   ============================================================ */
+#m-index{display:flex;flex-direction:column;justify-content:center}
+.arch{width:100%;max-width:760px;margin:0 auto;padding:0 20px}
+.arch-head{
+  display:grid;grid-template-columns:44px 1fr 120px 60px;gap:16px;
+  font-family:"Space Mono",monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--muted);padding:0 6px 12px;border-bottom:1px solid var(--ink);
+}
+.arch-head span:last-child{text-align:right}
+.arow{
+  display:grid;grid-template-columns:44px 1fr 120px 60px;gap:16px;align-items:center;
+  padding:13px 6px;border-bottom:1px solid var(--hair);cursor:pointer;
+  transition:background .3s var(--ease),padding .4s var(--ease-out);position:relative;
+}
+.arow:hover{background:#F6F6F4;padding-left:14px}
+.arow .an{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted);transition:color .3s var(--ease)}
+.arow:hover .an{color:var(--ink)}
+.arow .anm{font-size:15px;font-weight:500;letter-spacing:-.01em;transition:transform .4s var(--ease-out)}
+.arow:hover .anm{transform:translateX(3px)}
+.arow .act{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.arow .ayr{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted);text-align:right}
+.arow:hover .act,.arow:hover .ayr{color:var(--ink)}
+.arch-foot{
+  display:flex;justify-content:space-between;padding:14px 6px 0;
+  font-family:"Space Mono",monospace;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* trailing stack layer */
+.peek{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
+.peek .p{
+  position:absolute;width:150px;height:188px;margin:-94px 0 0 -75px;
+  background-size:cover;background-position:center;
+  filter:grayscale(1) contrast(1.02);
+  opacity:0;transition:opacity .4s var(--ease);will-change:transform,opacity;
+  box-shadow:0 10px 34px rgba(0,0,0,.16);
+}
+
+/* ============================================================
+   MODE: CANVAS — free 2D pan, seamless wrap
+   ============================================================ */
+#m-canvas{overflow:hidden;cursor:grab;background:var(--paper)}
+#m-canvas.drag{cursor:grabbing}
+.cv{position:absolute;inset:0}
+.cv-plane{position:absolute;left:0;top:0;will-change:transform}
+.citem{position:absolute;will-change:transform}
+.citem .cth{
+  width:150px;height:auto;filter:grayscale(1) contrast(1.02);
+  transition:filter .4s var(--ease),transform .5s var(--ease-out);
+  box-shadow:0 6px 20px rgba(0,0,0,.12);
+}
+.citem .clb{
+  margin-top:7px;font-family:"Space Mono",monospace;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);transition:color .3s var(--ease)}
+.citem:hover{z-index:20}
+.citem:hover .cth{filter:grayscale(0) contrast(1);transform:scale(1.04)}
+.citem:hover .clb{color:var(--ink)}
+.cv-hint{
+  position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;pointer-events:none;
+  font-family:"Space Mono",monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.cv-cross{position:absolute;left:16px;top:14px;z-index:5;font-family:"Space Mono",monospace;font-size:9.5px;letter-spacing:.1em;color:var(--muted);pointer-events:none}
+
+/* expand overlay (shared) */
+.exp{position:absolute;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--paper) 80%,transparent);backdrop-filter:blur(3px);cursor:zoom-out}
+.exp.on{display:flex}
+.exp img{max-width:72vw;max-height:72vh;filter:grayscale(1);box-shadow:0 30px 80px rgba(0,0,0,.28)}
+.exp .ec{position:absolute;left:50%;bottom:8vh;transform:translateX(-50%);text-align:center}
+.exp .ec .n{font-size:16px;font-weight:500}
+.exp .ec .c{font-family:"Space Mono",monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+
+/* about */
+.about{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.about::-webkit-scrollbar{display:none}
+.about-in{max-width:640px;padding:9vh 20px 12vh;margin:0 auto}
+.about h1{font-size:26px;font-weight:500;letter-spacing:-.01em;line-height:1.25}
+.about h1 b{font-weight:500}
+.about-lead{margin-top:22px;font-size:14px;line-height:1.6;color:#3a3a3a}
+.ablock{margin-top:44px;border-top:1px solid var(--ink);padding-top:14px}
+.ablock h3{font-family:"Space Mono",monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:400;margin-bottom:12px}
+.ab-item{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--hair);font-size:13.5px}
+.ab-item .d{color:var(--muted);font-size:11.5px}
+.ab-c a{font-size:13.5px;border-bottom:1px solid transparent;transition:border-color .3s var(--ease)}
+.ab-c a:hover{border-color:var(--ink)}
+.rv{opacity:0;transform:translateY(10px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out)}
+.rv.in{opacity:1;transform:none}
+
+@media(max-width:860px){
+  .modes{position:static;transform:none;gap:14px}
+  .rgt button:first-child{display:none}
+  .arch-head,.arow{grid-template-columns:34px 1fr 54px}
+  .arch-head span:nth-child(3),.arow .act{display:none}
+  .peek .p{width:120px;height:150px;margin:-75px 0 0 -60px}
+}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="head">
+  <button class="brand" data-go="portfolio">miaw<b>studio</b> <span class="r">/ archive</span></button>
+  <div class="modes">
+    <button data-mode="index" class="on">Index</button>
+    <button data-mode="canvas">Canvas</button>
+  </div>
+  <div class="rgt">
+    <button data-go="portfolio" class="on">Work</button>
+    <button data-go="about">About</button>
+  </div>
+</header>
+
+<section class="page show" id="page-portfolio">
+
+  <!-- INDEX -->
+  <div class="mode show" id="m-index">
+    <div class="arch">
+      <div class="arch-head"><span>No.</span><span>Project</span><span>Discipline</span><span>Year</span></div>
+      <div id="arch-rows"></div>
+      <div class="arch-foot"><span>miawstudio archive</span><span>10 selected works</span></div>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="mode" id="m-canvas">
+    <div class="cv"><div class="cv-plane" id="cv-plane"></div></div>
+    <div class="cv-cross mono" id="cv-cross">x 0 · y 0</div>
+    <div class="cv-hint">Drag anywhere · click to open</div>
+  </div>
+
+  <div class="exp" id="exp"><img id="exp-img" alt=""><div class="ec"><div class="n" id="exp-n"></div><div class="c" id="exp-c"></div></div></div>
+</section>
+
+<!-- peek trailing stack -->
+<div class="peek" id="peek"></div>
+
+<!-- ABOUT -->
+<section class="page" id="page-about">
+  <div class="about">
+    <div class="about-in">
+      <h1 class="rv">miawstudio is a small product &amp; brand practice shaping <b>form, motion &amp; identity</b> — with restraint and an eye for detail.</h1>
+      <p class="about-lead rv">We work across branding, digital, motion, and art direction. This archive holds ten selected works.</p>
+      <div class="ablock rv">
+        <h3>Practice</h3>
+        <div class="ab-item"><span>Branding</span><span class="d">Identity, wordmarks, packaging</span></div>
+        <div class="ab-item"><span>Digital</span><span class="d">Sites, interfaces, product</span></div>
+        <div class="ab-item"><span>Motion</span><span class="d">Titles, reactive visuals</span></div>
+        <div class="ab-item"><span>Art Direction</span><span class="d">Campaigns, still-life</span></div>
+      </div>
+      <div class="ablock rv">
+        <h3>Contact</h3>
+        <div class="ab-c" style="display:flex;gap:26px;flex-wrap:wrap">
+          <a href="mailto:studio@miaw.studio">studio@miaw.studio</a><a href="#">Instagram</a><a href="#">Behance</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+const WORKS=[
+ {n:1, name:"Obsidian",  cat:"Branding",      yr:"2024", url:"https://pikaso.cdnpk.net/private/production/5277290890/render.jpg?token=exp=1788220800~hmac=6f09e26960df3c44cb864519913f11adaffb20b926b81347105cad4a4f2ad409"},
+ {n:2, name:"Mirage",    cat:"Art Direction", yr:"2024", url:"https://pikaso.cdnpk.net/private/production/5277292553/render.jpg?token=exp=1788220800~hmac=2434689a0a3dfac823fc61bebc003d09c8580fb5f9128a4513d6f69b402cb86e"},
+ {n:3, name:"Formless",  cat:"Digital",       yr:"2023", url:"https://pikaso.cdnpk.net/private/production/5277293472/render.jpg?token=exp=1788220800~hmac=2b82ea688e09f72a6a55049d20ca89cfd947547f7005cce2d403ec711909ae64"},
+ {n:4, name:"Nocturne",  cat:"Motion",        yr:"2024", url:"https://pikaso.cdnpk.net/private/production/5277292394/render.jpg?token=exp=1788220800~hmac=bb77b05d93347a3554039a07f33b60b25ac7897d9928ccdec987fbd8d9e72fc1"},
+ {n:5, name:"Monolith",  cat:"Branding",      yr:"2023", url:"https://pikaso.cdnpk.net/private/production/5277294456/render.jpg?token=exp=1788220800~hmac=ede6dcc40121745157d96b4beaf5129318675154f7b22799a19b9c86dbad553e"},
+ {n:6, name:"Drift",     cat:"Digital",       yr:"2025", url:"https://pikaso.cdnpk.net/private/production/5277294831/render.jpg?token=exp=1788220800~hmac=f0f0f74bbcdc8292e6af36972b8b25a8fa96153cbd7c9f5c4728e10b1840e358"},
+ {n:7, name:"Vessel",    cat:"Art Direction", yr:"2023", url:"https://pikaso.cdnpk.net/private/production/5277294083/render.jpg?token=exp=1788220800~hmac=1f952db15b94c0b7e8ae8f70d6b493cc013ddd9542e8dfa2fc2109328d0327ca"},
+ {n:8, name:"Echo",      cat:"Motion",        yr:"2024", url:"https://pikaso.cdnpk.net/private/production/5277295797/render.jpg?token=exp=1788220800~hmac=abdd078285ee49c43373f092c78a5a4b6b8f056d8452bdba896299efdc99a532"},
+ {n:9, name:"Strata",    cat:"Branding",      yr:"2025", url:"https://pikaso.cdnpk.net/private/production/5277296364/render.jpg?token=exp=1788220800~hmac=6a04583b13909248eb8144b8b47094eb7e315db120cc070120d6c32684bcb374"},
+ {n:10,name:"Halo",      cat:"Digital",       yr:"2024", url:"https://pikaso.cdnpk.net/private/production/5277296672/render.jpg?token=exp=1788220800~hmac=f2507b9cac80794c2d639f1c1c2d1d3a6f2eb5b0b123dc56e9e2d568dd2ce8f7"}
+];
+const pad=n=>String(n).padStart(2,'0');
+const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ============================================================
+   INDEX + trailing-stack peek
+   ============================================================ */
+const rowsEl=document.getElementById('arch-rows');
+WORKS.forEach(w=>{
+  const r=document.createElement('div');r.className='arow';r.dataset.n=w.n;
+  r.innerHTML=`<div class="an mono">${pad(w.n)}</div>
+    <div class="anm">${w.name}</div>
+    <div class="act">${w.cat}</div>
+    <div class="ayr mono">${w.yr}</div>`;
+  r.addEventListener('mouseenter',()=>setPeek(w));
+  r.addEventListener('mouseleave',clearPeek);
+  r.addEventListener('click',()=>openExp(w));
+  rowsEl.appendChild(r);
+});
+
+const peek=document.getElementById('peek');
+const STACK=5;                       // number of trailing images
+const layers=[];
+for(let i=0;i<STACK;i++){
+  const p=document.createElement('div');p.className='p';
+  peek.appendChild(p);
+  layers.push({el:p,x:innerWidth/2,y:innerHeight/2});
+}
+let mx=innerWidth/2,my=innerHeight/2,peeking=false;
+window.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+function setPeek(w){
+  peeking=true;
+  layers.forEach(l=>{l.el.style.backgroundImage=`url("${w.url}")`;l.el.style.opacity=String(1-(layers.indexOf(l)*0.14));});
+}
+function clearPeek(){peeking=false;layers.forEach(l=>l.el.style.opacity='0');}
+function peekLoop(){
+  let tx=mx,ty=my;
+  layers.forEach((l,i)=>{
+    // each layer eases toward the one in front → trailing stack
+    const lead = i===0 ? {x:mx,y:my} : layers[i-1];
+    l.x+=(lead.x-l.x)*(0.35-i*0.03);
+    l.y+=(lead.y-l.y)*(0.35-i*0.03);
+    const rot=(i-STACK/2)*1.4;
+    l.el.style.transform=`translate(${l.x}px,${l.y}px) rotate(${rot}deg) scale(${1-i*0.03})`;
+  });
+  requestAnimationFrame(peekLoop);
+}
+requestAnimationFrame(peekLoop);
+
+/* ============================================================
+   CANVAS — free 2D pan with seamless wrap
+   ============================================================ */
+const plane=document.getElementById('cv-plane');
+const cross=document.getElementById('cv-cross');
+/* scattered positions on a tile (px), tile then repeats in a 3x3 to allow wrap */
+const SPOTS=[
+ [ 120, 140],[ 520,  90],[ 900, 220],[ 260, 430],[ 700, 470],
+ [1040, 520],[ 160, 720],[ 560, 760],[ 940, 800],[ 400, 300]
+];
+let TILE_W=1240, TILE_H=980;
+function buildCanvas(){
+  plane.innerHTML='';
+  for(let gy=-1;gy<=1;gy++){
+    for(let gx=-1;gx<=1;gx++){
+      WORKS.forEach((w,i)=>{
+        const it=document.createElement('div');it.className='citem';
+        it.style.left=(SPOTS[i][0]+gx*TILE_W)+'px';
+        it.style.top=(SPOTS[i][1]+gy*TILE_H)+'px';
+        it.innerHTML=`<img class="cth" src="${w.url}" alt="${w.name}" draggable="false">
+          <div class="clb">${pad(w.n)} · ${w.name}</div>`;
+        it.querySelector('img').addEventListener('load',fitW);
+        it.addEventListener('click',e=>{if(!moved)openExp(w);});
+        plane.appendChild(it);
+      });
+    }
+  }
+}
+function fitW(){/* images vary in ratio; width fixed by CSS, height auto */}
+let px=-TILE_W/2+innerWidth/2, py=-TILE_H/2+innerHeight/2;
+let tpx=px,tpy=py;
+const cvMode=document.getElementById('m-canvas');
+let cDown=false,clx=0,cly=0,moved=false;
+function cdown(e){cDown=true;moved=false;const p=cpt(e);clx=p.x;cly=p.y;cvMode.classList.add('drag');}
+function cmove(e){if(!cDown)return;const p=cpt(e);const dx=p.x-clx,dy=p.y-cly;clx=p.x;cly=p.y;
+  if(Math.abs(dx)+Math.abs(dy)>3)moved=true; tpx+=dx;tpy+=dy;}
+function cup(){cDown=false;cvMode.classList.remove('drag');}
+function cpt(e){return e.touches?{x:e.touches[0].clientX,y:e.touches[0].clientY}:{x:e.clientX,y:e.clientY};}
+cvMode.addEventListener('mousedown',cdown);window.addEventListener('mousemove',cmove);window.addEventListener('mouseup',cup);
+cvMode.addEventListener('touchstart',cdown,{passive:true});window.addEventListener('touchmove',cmove,{passive:true});window.addEventListener('touchend',cup);
+function canvasLoop(){
+  if(canvasActive){
+    px+=(tpx-px)*0.12; py+=(tpy-py)*0.12;
+    // wrap: keep px,py within one tile so the 3x3 always covers viewport
+    if(px> 0){px-=TILE_W;tpx-=TILE_W;}
+    if(px<-TILE_W){px+=TILE_W;tpx+=TILE_W;}
+    if(py> 0){py-=TILE_H;tpy-=TILE_H;}
+    if(py<-TILE_H){py+=TILE_H;tpy+=TILE_H;}
+    plane.style.transform=`translate(${px}px,${py}px)`;
+    cross.textContent=`x ${Math.round(-tpx)} · y ${Math.round(-tpy)}`;
+  }
+  requestAnimationFrame(canvasLoop);
+}
+buildCanvas();requestAnimationFrame(canvasLoop);
+
+/* ============================================================
+   expand overlay
+   ============================================================ */
+const exp=document.getElementById('exp');
+function openExp(w){document.getElementById('exp-img').src=w.url;
+  document.getElementById('exp-n').textContent=w.name;
+  document.getElementById('exp-c').textContent=w.cat+" — "+w.yr;exp.classList.add('on');}
+exp.addEventListener('click',()=>exp.classList.remove('on'));
+
+/* ============================================================
+   mode switch
+   ============================================================ */
+let canvasActive=false;
+const modeEls={index:document.getElementById('m-index'),canvas:document.getElementById('m-canvas')};
+let curMode='index';
+document.querySelectorAll('.modes button').forEach(b=>{
+  b.onclick=()=>{const m=b.dataset.mode;if(m===curMode)return;curMode=m;
+    document.querySelectorAll('.modes button').forEach(x=>x.classList.toggle('on',x===b));
+    Object.entries(modeEls).forEach(([k,el])=>el.classList.toggle('show',k===m));
+    canvasActive=(m==='canvas');
+    if(m==='index')clearPeek();
+    peek.style.display=(m==='index')?'block':'none';
+  };
+});
+
+/* ============================================================
+   router
+   ============================================================ */
+const pP=document.getElementById('page-portfolio'),pA=document.getElementById('page-about');
+function go(page){const work=page==='portfolio';
+  pP.classList.toggle('show',work);pA.classList.toggle('show',!work);
+  document.querySelector('.modes').style.opacity=work?'1':'0';
+  document.querySelector('.modes').style.pointerEvents=work?'auto':'none';
+  peek.style.display=(work&&curMode==='index')?'block':'none';
+  document.querySelectorAll('.rgt button').forEach(b=>b.classList.toggle('on',b.dataset.go===page));
+  if(!work){clearPeek();document.querySelectorAll('#page-about .rv').forEach((el,i)=>setTimeout(()=>el.classList.add('in'),70+i*80));}
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+window.addEventListener('resize',()=>{ /* keep plane covering viewport */ });
+</script>
+</body>
+</html>
